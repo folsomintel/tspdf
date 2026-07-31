@@ -1,20 +1,42 @@
 /** Fill benchmark — the headline claim.
  *
- * Reproduces canopy-ts/spikes/s7_profile2.ts test (4) on the identical fixture (200 synthesized
- * widgets on the bill-of-lading template) and adds the pure-TS path in two shapes:
+ * 200 synthesized widgets on the bill-of-lading template, filled two ways by tspdf:
  *
- *   "stateless"  — open + set + save per call, i.e. apples-to-apples with fill(bytes, values)
+ *   "stateless"  — open + set + save per call, i.e. apples-to-apples with a one-shot filler
  *   "live handle"— open once, then time only set + save, i.e. what the API shape unlocks
+ *
+ * The baseline is mupdf doing the same work the only way it can: open, `setTextValue` per field,
+ * and a full rewrite on save. That full rewrite is the point of the comparison, not an unfair
+ * handicap — it is what every non-incremental writer pays.
  *
  * Correctness is checked at the end: the saved bytes are re-read by pdfium and mupdf, because a
  * fast writer that emits an unreadable file is not fast, it is broken. */
 import { readFileSync } from "node:fs";
 import * as mupdf from "mupdf";
-import { synthesize, type SynthField } from "../../canopy-ts/src/fill/synthesize.ts";
-import { fill } from "../../canopy-ts/src/fill/fill.ts";
-import { RawDoc } from "../../canopy-ts/src/pdf/pdfium.ts";
+import { synthesizeInto, type SynthField } from "../src/form/synthesize.ts";
+import { saveIncremental } from "../src/write/save.ts";
+import { PdfDocument } from "../src/doc/doc.ts";
+import { RawDoc } from "../test/pdfium.ts";
 import { Form } from "../src/form/form.ts";
 import { ROOT } from "../test/corpus.ts";
+
+/** The baseline: mupdf's own fill path, open → set → full rewrite. */
+function mupdfFill(bytes: Uint8Array, values: Record<string, string>): Uint8Array {
+  const d = mupdf.PDFDocument.openDocument(bytes, "application/pdf") as InstanceType<
+    typeof mupdf.PDFDocument
+  >;
+  try {
+    for (let p = 0; p < d.countPages(); p++) {
+      for (const w of d.loadPage(p).getWidgets()) {
+        const v = values[w.getName()];
+        if (v !== undefined) w.setTextValue(v);
+      }
+    }
+    return new Uint8Array(d.saveToBuffer("incremental=no").asUint8Array());
+  } finally {
+    d.destroy();
+  }
+}
 
 function med(xs: number[]): number {
   const s = [...xs].sort((a, b) => a - b);
@@ -43,7 +65,9 @@ const fields: SynthField[] = Array.from({ length: 200 }, (_, i) => ({
   page: 0,
   valueType: i % 9 === 0 ? ("bool" as const) : ("text" as const),
 }));
-const synth = synthesize(base, fields).bytes;
+const synthDoc = PdfDocument.open(base);
+synthesizeInto(synthDoc, fields);
+const synth = saveIncremental(synthDoc).bytes;
 
 const allValues: Record<string, string> = {};
 for (const f of fields) if (f.valueType === "text") allValues[f.key] = `v${f.key}`;
@@ -62,7 +86,7 @@ for (const n of [1, 10, 50, 200]) {
   const subset: Record<string, string> = {};
   for (const k of keys) subset[k] = allValues[k]!;
 
-  const mupdfMs = await t(5, () => fill(synth, subset));
+  const mupdfMs = await t(5, () => mupdfFill(synth, subset));
   const statelessMs = await t(5, () => {
     const form = Form.open(synth);
     for (const k of keys) form.setText(k, subset[k]!, { allowRestricted: true });
@@ -91,7 +115,7 @@ for (const n of [1, 10, 50, 200]) {
 console.log("\noutput size for a 1-value fill");
 {
   const one = { [textKeys[0]!]: "hello" };
-  const mupdfOut = fill(synth, one).bytes;
+  const mupdfOut = mupdfFill(synth, one);
   const form = Form.open(synth);
   form.setText(textKeys[0]!, "hello", { allowRestricted: true });
   const protoOut = form.save();

@@ -16,6 +16,10 @@ jobs:
         run: bun run lint
       - name: format
         run: bun run format:check
+      - name: control bytes
+        run: bun run check:bytes
+      # Also runs publint and are-the-types-wrong, so a change that breaks the published package
+      # shape fails here rather than after `npm publish`.
       - name: build
         run: bun run build
       # Gates that need no external corpus run everywhere. The differential gates need the pdfium

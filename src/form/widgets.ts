@@ -5,8 +5,8 @@
  * whatever the producer chose ("Yes", "1", "On", "Choice_3"). The field's /V holds the same name.
  *
  * Radio groups are the awkward case: every kid shares one /T, so there is no per-option field to
- * address. Selection is by on-state name across the kids, which is exactly what
- * canopy-ts/src/fill/fill.ts:95 documents mupdf's toggle() as being unable to express. */
+ * address. Selection is by on-state name across the kids, which is precisely what mupdf's
+ * toggle() cannot express. */
 import { N, nameOf, type Name } from "../core/names.ts";
 import { pdfText, isDict, isNum, isString, type PdfDict, type PdfValue } from "../core/objects.ts";
 import { setButtonAppearance, hasAppearanceState } from "./appearance.ts";
@@ -23,8 +23,7 @@ export const FF_MULTILINE = 1 << 12;
 export const FF_COMB = 1 << 24;
 export const FF_NO_TOGGLE_OFF = 1 << 14;
 
-/** A PDF Name usable as an /AP on-state. Option values are free text; names are not.
- * Mirrors canopy's optionStateName so synthesized forms stay interchangeable. */
+/** A PDF Name usable as an /AP on-state. Option values are free text; names are not. */
 export function optionStateName(value: string): string {
   const s = value.replace(/[^A-Za-z0-9._-]+/g, "_").replace(/^_+|_+$/g, "");
   return s || "On";

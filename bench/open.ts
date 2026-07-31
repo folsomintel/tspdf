@@ -4,14 +4,14 @@
  *   - proto and pdfium both produce the *complete* widget record (qualified name, /TU, flags,
  *     rect, /MaxLen, /Opt, and the three /AA JavaScript actions). test/diff.ts proves they agree.
  *   - mupdf is asked only for widget names, which is strictly less work — it is included as the
- *     lower bound canopy's fill path actually pays, not as a like-for-like comparison.
+ *     lower bound a name-only walk pays, not as a like-for-like comparison.
  *
  * Cold start is NOT measured here — in-process "first call" timings conflate JIT warmup with
  * module instantiation and are not comparable across engines. Use bench/cold/run.sh, which spawns
  * a fresh process per engine and measures time-to-first-result. */
 import { readFileSync } from "node:fs";
 import * as mupdf from "mupdf";
-import { RawDoc } from "../../canopy-ts/src/pdf/pdfium.ts";
+import { RawDoc } from "../test/pdfium.ts";
 import { PdfDocument } from "../src/doc/doc.ts";
 import { allWidgets } from "../src/form/acroform.ts";
 import { corpus, ROOT } from "../test/corpus.ts";

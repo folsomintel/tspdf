@@ -6,7 +6,7 @@
  */
 import { readFileSync } from "node:fs";
 import * as mupdf from "mupdf";
-import { RawDoc } from "../../canopy-ts/src/pdf/pdfium.ts";
+import { RawDoc } from "./pdfium.ts";
 import {
   PdfDocument,
   createDocument,

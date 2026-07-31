@@ -1,9 +1,9 @@
 /** Appearance stream generation for text fields.
  *
  * Setting /V alone leaves the field blank until a viewer honours /NeedAppearances — and pdfium's
- * FPDF_RenderPageBitmap does not, which is exactly the limitation canopy-ts/test/unit/fill.test.ts
- * documents. So a filler that only writes /V produces a document that looks empty in the render
- * path canopy actually uses. This builds the /AP /N Form XObject instead.
+ * FPDF_RenderPageBitmap does not, absent an FPDF_FFLDraw pass. So a filler that only writes /V
+ * produces a document that looks empty in any pdfium-based render path. This builds the /AP /N
+ * Form XObject instead.
  *
  * Scope: single-line and multiline text fields, /Q alignment, auto-size (/DA font size 0), and
  * comb fields. Text is measured with the /DA font's own widths, resolved through the AcroForm /DR
@@ -310,8 +310,8 @@ function resourcesFor(doc: PdfDocument, fontName: Name): PdfDict {
   const existing = drFonts ? drFonts.get(fontName) : undefined;
 
   if (existing !== undefined) {
-    // Reference the document's own font object rather than embedding a second copy — canopy's
-    // s6 spike found mupdf emitting one duplicate font per button widget, which is the trap here.
+    // Reference the document's own font object rather than embedding a second copy. The trap here
+    // is the one mupdf falls into: one duplicate font per button widget.
     fonts.set(fontName, existing);
   } else {
     const f = new PdfDict();

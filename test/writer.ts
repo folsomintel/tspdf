@@ -1,14 +1,13 @@
 /** Writer gate: synthesize → fill every field kind → flatten, verified by pdfium and mupdf.
  *
- * Covers what canopy's mupdf writer does and this prototype previously did not: checkboxes, radio
- * groups, choice fields, widget authoring, and flattening. The field contract is canopy's
- * SynthField, so a passing run here means the two writers are interchangeable.
+ * Covers every field kind the writer can author: checkboxes, radio groups, choice fields, widget
+ * authoring, and flattening.
  *
  * Verification is always by a foreign engine. Our own reader agreeing with our own writer proves
  * nothing. */
 import { readFileSync } from "node:fs";
 import * as mupdf from "mupdf";
-import { RawDoc } from "../../canopy-ts/src/pdf/pdfium.ts";
+import { RawDoc } from "./pdfium.ts";
 import { Form } from "../src/form/form.ts";
 import { PdfDocument } from "../src/doc/doc.ts";
 import { type SynthField } from "../src/form/synthesize.ts";

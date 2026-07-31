@@ -379,7 +379,7 @@ class Interp {
    * Synthetic spaces: a PDF has no notion of a word. Producers position runs with Td/TJ offsets
    * and simply never emit a space byte, so "APPENDIX" and "B" arrive as adjacent glyphs with a gap
    * between them. pdfium's text page inserts a space when that gap is wide enough, and any
-   * consumer that segments words — canopy's nearby-text among them — depends on it. Emitting
+   * consumer that segments words depends on it. Emitting
    * glyphs verbatim yields "APPENDIXB" and silently corrupts every window query. */
   private show(bytes: Uint8Array): void {
     const ts = this.ts;
@@ -436,7 +436,7 @@ class Interp {
       }
 
       // pdfium reports 0 for glyphs it cannot map; matching that keeps the two comparable, and
-      // canopy's word segmentation already treats 0 as a break.
+      // word segmentation already treats 0 as a break.
       const uni = uniOf(g.unicode);
 
       // Vertical extent: the glyph's *ink*, not the full em. pdfium reports the real outline

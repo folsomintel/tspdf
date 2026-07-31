@@ -1,0 +1,8 @@
+# Source is text. Without this, a stray control byte makes git treat a whole file as binary,
+# which silently breaks diffs and grep — exactly how two NUL/SOH bytes went unnoticed in test/.
+*.ts   text
+*.js   text
+*.json text
+*.md   text
+*.sh   text eol=lf
+*.yml  text

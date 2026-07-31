@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { RawDoc } from "../../../canopy-ts/src/pdf/pdfium.ts";
+import { RawDoc } from "../../test/pdfium.ts";
 const bytes = new Uint8Array(readFileSync(process.argv[2]!));
 const d = await RawDoc.open(bytes);
 let n = 0;

@@ -1,8 +1,7 @@
-/** AcroForm reading — the canopy workload, in pure TS.
+/** AcroForm reading, in pure TS.
  *
- * The output shape deliberately mirrors canopy-ts's `RawWidget` so test/diff.ts can compare this
- * against pdfium field-for-field. pdfium is the oracle here, exactly as it already is inside
- * canopy: this code is only correct insofar as it agrees with it. */
+ * The output shape deliberately mirrors pdfium's own widget record so test/diff.ts can compare the
+ * two field-for-field. pdfium is the oracle: this code is only correct insofar as it agrees. */
 import { N, nameOf, type Name } from "../core/names.ts";
 
 /** /AA calculate action key. Not in the shared table since only forms use it. */
@@ -138,8 +137,8 @@ function ownedByForm(doc: PdfDocument, owned: Set<PdfDict>, w: PdfDict): boolean
   return false;
 }
 
-/** Widget annotations of page `i`, in /Annots order — the tab/reading order canopy's oracle
- * contract depends on. */
+/** Widget annotations of page `i`, in /Annots order — the tab/reading order the differential gate
+ * compares against. */
 export function widgets(doc: PdfDocument, pageIndex: number): ProtoWidget[] {
   const page = doc.pages()[pageIndex];
   if (!page) return [];

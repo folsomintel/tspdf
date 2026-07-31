@@ -71,7 +71,7 @@ export interface FlattenResult {
 }
 
 /** Bake widget annotations into page content. `keepOtherAnnots` leaves non-widget annotations
- * (links, stamps) in place, matching canopy's `bakeAndDrain(doc, false)`. */
+ * (links, stamps) in place. */
 export function flatten(doc: PdfDocument, opts: { keepOtherAnnots?: boolean } = {}): FlattenResult {
   const keepOthers = opts.keepOtherAnnots !== false;
   let baked = 0;
@@ -217,8 +217,8 @@ export function flatten(doc: PdfDocument, opts: { keepOtherAnnots?: boolean } = 
     markPage(doc, page, pi);
   }
 
-  // Drop the form: an /AcroForm whose widgets are gone leaves orphaned /Fields, which is exactly
-  // the state canopy's synthesize.ts:58 calls out pdfium's own bake for producing.
+  // Drop the form: an /AcroForm whose widgets are gone leaves orphaned /Fields, which is the same
+  // half-flattened state pdfium's own bake produces and which readers then disagree about.
   const cat = doc.catalog;
   if (cat && (baked > 0 || dropped > 0)) {
     const catRef = doc.trailer.get(N.Root);

@@ -16,7 +16,7 @@
  */
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { RawDoc } from "../../canopy-ts/src/pdf/pdfium.ts";
+import { RawDoc } from "./pdfium.ts";
 import { PdfDocument } from "../src/doc/doc.ts";
 import { widgets } from "../src/form/acroform.ts";
 import { extractGlyphs } from "../src/text/content.ts";

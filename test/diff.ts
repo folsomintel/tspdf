@@ -1,12 +1,12 @@
 /** Differential harness: pure-TS reader vs pdfium, field for field, over the whole corpus.
  *
- * pdfium is the oracle — the same one canopy-ts's own oracle.ts is built on — so "correct" here
- * means "indistinguishable from what canopy already trusts". This is the gate that makes a long
- * autonomous loop converge: it turns any PDF into a labelled test case with no hand-authoring.
+ * pdfium is the oracle, so "correct" here means "indistinguishable from the engine that ships in
+ * Chrome". This is the gate that makes a long autonomous loop converge: it turns any PDF into a
+ * labelled test case with no hand-authoring.
  *
- * Imports canopy-ts's bindings read-only. Nothing in this folder writes to canopy-ts. */
+ * The bindings live in test/pdfium.ts and are read-only. */
 import { readFileSync } from "node:fs";
-import { RawDoc, type RawWidget } from "../../canopy-ts/src/pdf/pdfium.ts";
+import { RawDoc, type RawWidget } from "./pdfium.ts";
 import { PdfDocument } from "../src/doc/doc.ts";
 import { widgets, type ProtoWidget } from "../src/form/acroform.ts";
 import { corpus, ROOT } from "./corpus.ts";
@@ -62,7 +62,7 @@ function compare(
         break;
       }
     }
-    if (a.options.join("") !== b.options.join("")) {
+    if (a.options.join("\x01") !== b.options.join("\x01")) {
       push("options", JSON.stringify(a.options), JSON.stringify(b.options));
     }
     for (const k of ["format", "validate", "calculate"] as const) {

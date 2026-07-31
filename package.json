@@ -1,10 +1,22 @@
 {
-  "name": "tspdf",
+  "name": "@folsom/tspdf",
   "version": "0.1.0",
   "description": "A pure-TypeScript PDF core: lazy parsing, append-only writing, AcroForm read/fill/flatten/synthesize, and text extraction. No WASM.",
   "type": "module",
   "license": "MIT",
+  "author": "Folsom Intelligence",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/folsomintel/tspdf.git"
+  },
+  "homepage": "https://github.com/folsomintel/tspdf#readme",
+  "bugs": {
+    "url": "https://github.com/folsomintel/tspdf/issues"
+  },
   "sideEffects": false,
+  "publishConfig": {
+    "access": "public"
+  },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -13,7 +25,8 @@
     "./lowlevel": {
       "types": "./dist/low-level.d.ts",
       "default": "./dist/low-level.js"
-    }
+    },
+    "./package.json": "./package.json"
   },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -39,9 +52,10 @@
     "fflate": "^0.8.3"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build": "tsdown",
     "typecheck": "tsc -p tsconfig.json",
     "test": "bunx vitest run",
+    "prepublishOnly": "bun run check && bun run build && bun run test",
     "gate:smoke": "bun test/smoke.ts",
     "gate:diff": "bun test/diff.ts",
     "gate:roundtrip": "bun test/roundtrip.ts",
@@ -59,17 +73,21 @@
     "lint:fix": "oxlint src test bench --fix",
     "format": "oxfmt src test bench",
     "format:check": "oxfmt --check src test bench",
-    "check": "npm run typecheck && npm run lint && npm run format:check",
+    "check": "bun run typecheck && bun run lint && bun run format:check && bun run check:bytes",
+    "check:bytes": "node scripts/check-bytes.mjs",
     "gate:wild": "bun test/wild.ts",
     "gate:spec": "bun test/spec.ts"
   },
   "devDependencies": {
+    "@arethetypeswrong/core": "^0.18.5",
     "@hyzyla/pdfium": "2.1.13",
     "@types/node": "^22",
     "mupdf": "1.28.0",
     "oxfmt": "^0.61.0",
     "oxlint": "^1.76.0",
     "pdf-lib": "1.17.1",
+    "publint": "^0.3.22",
+    "tsdown": "^0.22.14",
     "typescript": "^5",
     "vitest": "^2"
   },

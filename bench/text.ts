@@ -1,5 +1,5 @@
 /** Text-window benchmark: struct-of-arrays + grid vs. the object-array approach currently in
- * canopy-ts/src/pdf/text.ts.
+ * a straight per-character walk of pdfium's text page.
  *
  * Both sides are fed the *same* pdfium char boxes, so this isolates the query layer — it is not a
  * claim about text extraction, which the prototype does not implement. The baseline below is a
@@ -9,14 +9,14 @@
  * Query set is realistic: the label windows text.ts derives for each widget on the page, which is
  * exactly what the agent's inspect() drives. */
 import { readFileSync } from "node:fs";
-import { RawDoc, type CharInfo } from "../../canopy-ts/src/pdf/pdfium.ts";
+import { RawDoc, type CharInfo } from "../test/pdfium.ts";
 import { GlyphPage } from "../src/text/page-text.ts";
 import { ROOT } from "../test/corpus.ts";
 
 const LEFT_W = 240.0;
 const ABOVE_PAD = 6.0;
 
-// ---- baseline: transcription of canopy-ts/src/pdf/text.ts ------------------------------------
+// ---- baseline: a straight per-character walk of pdfium's text page ------------------------
 
 interface Word {
   text: string;

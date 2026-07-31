@@ -4,8 +4,8 @@
  * followed by the objects that changed and a new cross-reference section whose /Prev points at the
  * old one. Filling fifty fields in a 5MB form therefore writes ~10KB — it does not rewrite 5MB.
  *
- * mupdf's saveToBuffer("") re-serialises the entire document (canopy-ts/src/fill/fill.ts:42 notes
- * it "returns an fz_buffer holding a full copy"); even its "incremental" mode re-parses on open.
+ * mupdf's saveToBuffer("") re-serialises the entire document into a fresh buffer, and even its
+ * "incremental" mode re-parses on open.
  * Because this writer works against a live PdfDocument that is already parsed, the cost is
  * proportional to the number of changed objects and nothing else. */
 import { N, type Name } from "../core/names.ts";

@@ -1,8 +1,8 @@
 /** Synthesize AcroForm widgets into a flat PDF.
  *
- * This is the detector's output path: boxes in, a fillable form out. The field contract mirrors
- * canopy-ts/src/fill/synthesize.ts exactly (SynthField, skip reasons, /T uniquing, radio groups as
- * one parent with per-option kids) so the two are interchangeable.
+ * Boxes in, a fillable form out — the path a field detector feeds. The contract is `SynthField`
+ * plus explicit skip reasons, with /T uniquing and radio groups modelled as one parent holding
+ * per-option kids.
  *
  * Unlike the mupdf implementation this authors plain dictionaries. mupdf needs createAnnotation()
  * because its form layer keeps its own annotation list; owning the object graph means an /Annots
@@ -92,7 +92,7 @@ export function hasLiveWidgets(doc: PdfDocument): boolean {
 }
 
 /** Lazily-allocated shared resources. Allocating one Helvetica and one ZapfDingbats for the whole
- * document matters: canopy's s6 spike found mupdf emitting a duplicate font per button widget. */
+ * document matters: mupdf emits a duplicate font per button widget, which is what this avoids. */
 class Shared {
   private helv = -1;
   private zadb = -1;

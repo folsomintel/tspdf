@@ -6,14 +6,14 @@
  *    Compared as a multiset, because pdfium's text page does not emit glyphs in content order and
  *    inserts synthetic whitespace between segments; neither difference matters to a consumer.
  *
- * 2. WINDOW AGREEMENT — the product-level question. canopy's nearby-text algorithm asks "which
- *    words overlap this box-relative window"; run it over pdfium's char boxes and over ours and
+ * 2. WINDOW AGREEMENT — the product-level question. A nearby-text algorithm asks "which words
+ *    overlap this box-relative window"; run it over pdfium's char boxes and over ours and
  *    compare the strings. Our boxes come from advance width + font ascent/descent rather than the
  *    true glyph outline, so they are looser than pdfium's. This measures whether that ever changes
  *    an answer, which is the only way the looseness could hurt.
  */
 import { readFileSync } from "node:fs";
-import { RawDoc, type CharInfo } from "../../canopy-ts/src/pdf/pdfium.ts";
+import { RawDoc, type CharInfo } from "./pdfium.ts";
 import { PdfDocument } from "../src/doc/doc.ts";
 import { extractGlyphs } from "../src/text/content.ts";
 import { GlyphPage } from "../src/text/page-text.ts";

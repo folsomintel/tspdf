@@ -1,9 +1,9 @@
 /** Struct-of-arrays glyph store with a spatial index.
  *
- * canopy-ts/src/pdf/text.ts holds page text as `Word[] = {text: string, boxes: [n,n,n,n][]}` and
+ * The obvious representation holds page text as `Word[] = {text: string, boxes: [n,n,n,n][]}` and
  * answers every window query with `words.filter(w => w.boxes.some(overlaps))` — O(words × boxes)
- * per call, and the agent calls inspect() many times per page. Building that structure also runs
- * `String.fromCodePoint` and a `/\s/` regex once per glyph, and grows each word by `+=`.
+ * per call, which hurts as soon as a caller queries a page repeatedly. Building that structure
+ * also runs `String.fromCodePoint` and a `/\s/` regex once per glyph, and grows each word by `+=`.
  *
  * Here:
  *   - glyph geometry lives in four Float32Arrays and codes in one Uint32Array (5 allocations for

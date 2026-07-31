@@ -1,14 +1,14 @@
 /** Text extraction speed: pure-TS content-stream interpreter vs pdfium's text page.
  *
  * pdfium's API costs two WASM boundary crossings per character — FPDFText_GetUnicode and
- * FPDFText_GetCharBox — plus a malloc'd out-param per call. canopy-ts/src/pdf/pdfium.ts:200 does
+ * FPDFText_GetCharBox — plus a malloc'd out-param per call. The oracle binding in test/pdfium.ts does
  * exactly that loop. Interpreting the content stream in-process has no boundary to cross.
  *
  * Not a like-for-like victory lap: pdfium builds a richer text page (it sorts into reading order
  * and derives its boxes from real glyph outlines). test/text-diff.ts is where correctness is
  * measured; this is only about throughput. */
 import { readFileSync } from "node:fs";
-import { RawDoc } from "../../canopy-ts/src/pdf/pdfium.ts";
+import { RawDoc } from "../test/pdfium.ts";
 import { PdfDocument } from "../src/doc/doc.ts";
 import { extractGlyphs } from "../src/text/content.ts";
 import { corpus, ROOT } from "./../test/corpus.ts";

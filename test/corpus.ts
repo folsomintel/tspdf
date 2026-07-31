@@ -1,4 +1,4 @@
-/** Corpus discovery. Read-only over canopy's existing fixtures — nothing here writes to ../data. */
+/** Corpus discovery. Read-only over the corpus fixtures — nothing here writes to ../data. */
 import { readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 

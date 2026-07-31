@@ -2,9 +2,9 @@
 
 Fast, dependency-light PDF forms and text for TypeScript. No WASM.
 
-[![npm](https://img.shields.io/npm/v/tspdf.svg)](https://www.npmjs.com/package/tspdf)
-[![bundle size](https://img.shields.io/bundlephobia/minzip/tspdf)](https://bundlephobia.com/package/tspdf)
-[![license](https://img.shields.io/npm/l/tspdf.svg)](./LICENSE)
+[![npm](https://img.shields.io/npm/v/@folsom/tspdf.svg)](https://www.npmjs.com/package/@folsom/tspdf)
+[![bundle size](https://img.shields.io/bundlephobia/minzip/@folsom/tspdf)](https://bundlephobia.com/package/@folsom/tspdf)
+[![license](https://img.shields.io/npm/l/@folsom/tspdf.svg)](./LICENSE)
 
 - Read and fill AcroForm fields, including checkboxes, radios and dropdowns
 - Generate field appearances (`/DA`, auto-size, alignment, comb, multiline)
@@ -43,7 +43,7 @@ Runs on `@noble/hashes`, `@noble/ciphers` and `fflate`. Nothing else.
 ## Installation
 
 ```bash
-bun add tspdf     # or npm / pnpm / yarn
+bun add @folsom/tspdf     # or npm / pnpm / yarn
 ```
 
 ## Usage
@@ -51,7 +51,7 @@ bun add tspdf     # or npm / pnpm / yarn
 ### Reading a document
 
 ```ts
-import { PdfDocument } from "tspdf";
+import { PdfDocument } from "@folsom/tspdf";
 
 const doc = PdfDocument.open(bytes);
 
@@ -139,7 +139,7 @@ Appearances are drawn into the page content and the form is removed. Widgets tha
 ### Assembling documents
 
 ```ts
-import { createDocument, addPage, copyPages, mergeDocuments, splitDocument } from "tspdf";
+import { createDocument, addPage, copyPages, mergeDocuments, splitDocument } from "@folsom/tspdf";
 
 const merged = mergeDocuments([a, b]);
 const [chapter1, chapter2] = splitDocument(doc, [[0, 4], [5, 9]]);   // inclusive ranges
@@ -204,10 +204,10 @@ so a bomb degrades instead of taking the process down.
 
 ### Escaping to the object model
 
-The facade covers the common cases. For anything else, `tspdf/lowlevel` exposes the raw layer:
+The facade covers the common cases. For anything else, `@folsom/tspdf/lowlevel` exposes the raw layer:
 
 ```ts
-import { N, isDict, isStream } from "tspdf/lowlevel";
+import { N, isDict, isStream } from "@folsom/tspdf/lowlevel";
 
 const cat = doc.dict(doc.trailer.get(N.Root));
 const custom = doc.dict(cat?.get(N.AcroForm));
@@ -307,6 +307,10 @@ bun run gate:wild <dir>  # obscure and hostile corpora
 
 `test/fetch-corpus.sh` fetches the wild corpus. mupdf, pdfium and pdf-lib are devDependencies used
 only as measurement baselines.
+
+`test/pdfium.ts` is the pdfium oracle: raw `FPDF_*` bindings over the WASM module `@hyzyla/pdfium`
+already ships, since its published wrapper covers only rendering. It deliberately imports nothing
+from `src/` — an oracle that shares code with the thing it judges proves nothing.
 
 `src/` is grouped by subsystem: `core` (bytes, objects, lexer, parser), `codec` (filters, crypto),
 `doc`, `text`, `form`, `write`. Compound module names are kebab-case (`page-labels.ts`).

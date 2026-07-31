@@ -1,9 +1,9 @@
 /** A live form handle.
  *
- * This is the API-shape half of the argument. canopy's `fill(bytes, values) -> bytes` is stateless,
- * so every call must re-instantiate an engine, re-parse the document, re-walk every widget and
- * re-serialise — which is why S7 measures ~9ms whether you set 1 value or 200. Here the document
- * is opened once and `set()` touches exactly one object, so cost tracks the work requested rather
+ * This is the API-shape half of the argument. A stateless `fill(bytes, values) -> bytes` must
+ * re-instantiate an engine, re-parse the document, re-walk every widget and re-serialise on every
+ * call, so it costs the same whether you set 1 value or 200. Here the document is opened once and
+ * `set()` touches exactly one object, so cost tracks the work requested rather
  * than the size of the file. */
 import { N } from "../core/names.ts";
 import {
@@ -135,8 +135,8 @@ export class Form {
   /** Set a text field's value.
    *
    * With `appearance: false` this is one dict write plus one dirty mark, and the field stays blank
-   * until a viewer honours /NeedAppearances — which pdfium's renderer does not, so canopy's render
-   * path would show nothing. With `appearance: true` (the default) we also build the /AP /N Form
+   * until a viewer honours /NeedAppearances — which pdfium's renderer does not, so a pdfium-based
+   * render path would show nothing. With `appearance: true` (the default) we also build the /AP /N Form
    * XObject, which costs one extra object per widget and makes the value visible everywhere. */
   setText(
     name: string,
@@ -172,8 +172,8 @@ export class Form {
     return e ? fieldKind(this.doc, e.dict) : "unknown";
   }
 
-  /** Set any field by value, dispatching on its kind. This is the shape canopy's `fill()` wants:
-   * one entry point taking `string | number | boolean`. */
+  /** Set any field by value, dispatching on its kind — one entry point taking
+   * `string | number | boolean`, for callers that do not want to know the field's type. */
   set(
     name: string,
     raw: string | number | boolean | null | undefined,

@@ -7,15 +7,15 @@
  *    real difference in what the API can express, not a measurement artefact, so output size is
  *    reported alongside time.
  *  - pdf-lib cannot decrypt, so encrypted fixtures are excluded from its columns.
- *  - pdfium has no public authoring API for widgets, which is why canopy uses mupdf to write at
- *    all (canopy-ts/src/fill/synthesize.ts:6). Its write cells are `n/a` for that reason.
+ *  - pdfium has no public authoring API for widgets, so its write cells are `n/a`. That is a gap
+ *    in the library, not a result.
  *  - Timings are medians and exclude process startup; cold start is measured separately by
  *    bench/cold/run.sh, which spawns a real process per engine.
  */
 import { readFileSync } from "node:fs";
 import * as mupdf from "mupdf";
 import { PDFDocument as PdfLibDoc } from "pdf-lib";
-import { RawDoc } from "../../canopy-ts/src/pdf/pdfium.ts";
+import { RawDoc } from "../test/pdfium.ts";
 import { PdfDocument } from "../src/doc/doc.ts";
 import { widgets } from "../src/form/acroform.ts";
 import { extractGlyphs } from "../src/text/content.ts";
@@ -192,7 +192,7 @@ for (const [label, path] of FIXTURES) {
       f.save();
     }),
     pdfium: NaN,
-    mupdf: NaN, // bakeAndDrain is canopy glue, not a mupdf.js API call
+    mupdf: NaN, // mupdf.js exposes no flatten entry point
     pdflib: encrypted
       ? NaN
       : await time(3, async () =>

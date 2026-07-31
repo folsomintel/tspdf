@@ -7,9 +7,9 @@
  * One build for every platform. Nothing in this graph imports `node:` anything, so a bundler has
  * nothing to polyfill and there is no second target to keep in sync.
  *
- * The raw object model (`PdfDict`, the type guards, `N`) lives in `tspdf/lowlevel`; its *types*
- * are re-exported below so signatures stay nameable without that import. Anything reached by
- * deep-importing `tspdf/src/…` is internal and may change without notice.
+ * The raw object model (`PdfDict`, the type guards, `N`) lives in `@folsom/tspdf/lowlevel`; its
+ * *types* are re-exported below so signatures stay nameable without that import. Anything reached
+ * by deep-importing `@folsom/tspdf/src/…` is internal and may change without notice.
  *
  *   `PdfDocument.open(bytes)`  — synchronous, every platform
  *   `PdfDocument.load(bytes)`  — asynchronous, pre-warms streams up front
@@ -22,7 +22,7 @@ export { Form, type FieldEntry } from "./form/form.ts";
 export { Field } from "./form/field.ts";
 
 /** Value types, for naming what the facade hands back. The runtime constructors and type guards
- * are in `tspdf/lowlevel`. */
+ * are in `@folsom/tspdf/lowlevel`. */
 export type { PdfValue, PdfDict, PdfStream, PdfString, Ref } from "./core/objects.ts";
 export type { Name } from "./core/names.ts";
 

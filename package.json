@@ -1,5 +1,5 @@
 {
-  "name": "@folsom/tspdf",
+  "name": "pdfkernel",
   "version": "0.1.0",
   "description": "A pure-TypeScript PDF core: lazy parsing, append-only writing, AcroForm read/fill/flatten/synthesize, and text extraction. No WASM.",
   "type": "module",
@@ -7,11 +7,11 @@
   "author": "Folsom Intelligence",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/folsomintel/tspdf.git"
+    "url": "git+https://github.com/folsomintel/pdfkernel.git"
   },
-  "homepage": "https://github.com/folsomintel/tspdf#readme",
+  "homepage": "https://github.com/folsomintel/pdfkernel#readme",
   "bugs": {
-    "url": "https://github.com/folsomintel/tspdf/issues"
+    "url": "https://github.com/folsomintel/pdfkernel/issues"
   },
   "sideEffects": false,
   "publishConfig": {

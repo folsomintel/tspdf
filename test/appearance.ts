@@ -2,11 +2,11 @@
  *
  * Rendered with mupdf, not pdfium: FPDF_RenderPageBitmap does not draw widget annotations without
  * an FPDF_FFLDraw pass. mupdf draws appearance streams directly, so it is both the right renderer
- * here and an independent check — it is rasterising content tspdf wrote, using its own parser.
+ * here and an independent check — it is rasterising content pdfkernel wrote, using its own parser.
  *
  * Two variants per file, both rendered identically and compared to the untouched original:
- *   AP     tspdf fill with appearance generation
- *   noAP   tspdf fill with /NeedAppearances only, leaving mupdf to generate the appearances
+ *   AP     pdfkernel fill with appearance generation
+ *   noAP   pdfkernel fill with /NeedAppearances only, leaving mupdf to generate the appearances
  *
  * noAP is the reference: identical /V values, appearances drawn by mupdf itself. Comparing the two
  * is a true like-for-like — our appearance stream against mupdf's, for the same text in the same

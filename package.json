@@ -1,0 +1,77 @@
+{
+  "name": "tspdf",
+  "version": "0.1.0",
+  "description": "A pure-TypeScript PDF core: lazy parsing, append-only writing, AcroForm read/fill/flatten/synthesize, and text extraction. No WASM.",
+  "type": "module",
+  "license": "MIT",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./lowlevel": {
+      "types": "./dist/low-level.d.ts",
+      "default": "./dist/low-level.js"
+    }
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "LICENSE",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "pdf",
+    "acroform",
+    "forms",
+    "typescript",
+    "browser",
+    "text-extraction"
+  ],
+  "dependencies": {
+    "@noble/ciphers": "^2.2.0",
+    "@noble/hashes": "^2.2.0",
+    "fflate": "^0.8.3"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "bunx vitest run",
+    "gate:smoke": "bun test/smoke.ts",
+    "gate:diff": "bun test/diff.ts",
+    "gate:roundtrip": "bun test/roundtrip.ts",
+    "gate:writer": "bun test/writer.ts",
+    "gate:appearance": "bun test/appearance.ts",
+    "gate:text": "bun test/text-diff.ts",
+    "gate:synthetic": "bun test/synthetic.ts",
+    "gate:security": "bun test/security.ts",
+    "gate:crypto": "bun test/crypto.ts",
+    "gate:content": "bun test/contentops.ts",
+    "gate:api": "bun test/api.ts",
+    "gate:fuzz": "bun test/fuzz.ts",
+    "bench": "bun bench/all.ts",
+    "lint": "oxlint src test bench",
+    "lint:fix": "oxlint src test bench --fix",
+    "format": "oxfmt src test bench",
+    "format:check": "oxfmt --check src test bench",
+    "check": "npm run typecheck && npm run lint && npm run format:check",
+    "gate:wild": "bun test/wild.ts",
+    "gate:spec": "bun test/spec.ts"
+  },
+  "devDependencies": {
+    "@hyzyla/pdfium": "2.1.13",
+    "@types/node": "^22",
+    "mupdf": "1.28.0",
+    "oxfmt": "^0.61.0",
+    "oxlint": "^1.76.0",
+    "pdf-lib": "1.17.1",
+    "typescript": "^5",
+    "vitest": "^2"
+  },
+  "packageManager": "bun@1.4.0"
+}

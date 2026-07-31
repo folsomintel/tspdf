@@ -1,0 +1,32 @@
+name: ci
+on: [push, pull_request]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-node@v4
+        with: { node-version: '24' }
+      - run: bun install --frozen-lockfile
+      - name: typecheck
+        run: bun run typecheck
+      - name: lint
+        run: bun run lint
+      - name: format
+        run: bun run format:check
+      - name: build
+        run: bun run build
+      # Gates that need no external corpus run everywhere. The differential gates need the pdfium
+      # and mupdf baselines plus ../data, so they are opt-in via the CORPUS flag.
+      - name: unit gates
+        run: bun run test
+      - name: spec gate
+        run: bun run gate:spec
+      - name: differential gates
+        if: ${{ vars.CORPUS == 'true' }}
+        run: |
+          bun run gate:diff
+          bun run gate:roundtrip
+          bun run gate:text

@@ -1,0 +1,5 @@
+test/
+bench/
+tsconfig*.json
+vitest.config.ts
+.github/

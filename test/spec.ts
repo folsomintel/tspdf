@@ -1,6 +1,6 @@
 /** Behaviour checks against hand-built PDFs. No corpus, no pdfium, no mupdf.
  *
- * The differential gates prove tspdf *agrees* with the engines that own the format, which is the
+ * The differential gates prove pdfkernel *agrees* with the engines that own the format, which is the
  * strongest evidence available but needs ~1 GB of fixtures and two WASM baselines. Without those a
  * clone previously ran two tests. Everything here runs on `bun test/spec.ts` in a bare checkout.
  *

@@ -1,4 +1,4 @@
-/** `@folsom/tspdf/lowlevel` — the raw object model and the helpers that speak it.
+/** `pdfkernel/lowlevel` — the raw object model and the helpers that speak it.
  *
  * Nothing here is needed to read, fill, flatten, assemble or extract text; the facade on
  * `PdfDocument`, `Page`, `Form` and `Field` covers all of that without a `PdfDict` in sight. This

@@ -1,10 +1,10 @@
-# tspdf
+# pdfkernel
 
 Fast, dependency-light PDF forms and text for TypeScript. No WASM.
 
-[![npm](https://img.shields.io/npm/v/@folsom/tspdf.svg)](https://www.npmjs.com/package/@folsom/tspdf)
-[![bundle size](https://img.shields.io/bundlephobia/minzip/@folsom/tspdf)](https://bundlephobia.com/package/@folsom/tspdf)
-[![license](https://img.shields.io/npm/l/@folsom/tspdf.svg)](./LICENSE)
+[![npm](https://img.shields.io/npm/v/pdfkernel.svg)](https://www.npmjs.com/package/pdfkernel)
+[![bundle size](https://img.shields.io/bundlephobia/minzip/pdfkernel)](https://bundlephobia.com/package/pdfkernel)
+[![license](https://img.shields.io/npm/l/pdfkernel.svg)](./LICENSE)
 
 - Read and fill AcroForm fields, including checkboxes, radios and dropdowns
 - Generate field appearances (`/DA`, auto-size, alignment, comb, multiline)
@@ -43,7 +43,7 @@ Runs on `@noble/hashes`, `@noble/ciphers` and `fflate`. Nothing else.
 ## Installation
 
 ```bash
-bun add @folsom/tspdf     # or npm / pnpm / yarn
+bun add pdfkernel     # or npm / pnpm / yarn
 ```
 
 ## Usage
@@ -51,7 +51,7 @@ bun add @folsom/tspdf     # or npm / pnpm / yarn
 ### Reading a document
 
 ```ts
-import { PdfDocument } from "@folsom/tspdf";
+import { PdfDocument } from "pdfkernel";
 
 const doc = PdfDocument.open(bytes);
 
@@ -139,7 +139,7 @@ Appearances are drawn into the page content and the form is removed. Widgets tha
 ### Assembling documents
 
 ```ts
-import { createDocument, addPage, copyPages, mergeDocuments, splitDocument } from "@folsom/tspdf";
+import { createDocument, addPage, copyPages, mergeDocuments, splitDocument } from "pdfkernel";
 
 const merged = mergeDocuments([a, b]);
 const [chapter1, chapter2] = splitDocument(doc, [[0, 4], [5, 9]]);   // inclusive ranges
@@ -175,7 +175,7 @@ const doc = await PdfDocument.load(bytes, { pages: [0] });
 
 ### Permissions
 
-Documents can restrict filling, modification and copying via `/P`. tspdf enforces those flags, so
+Documents can restrict filling, modification and copying via `/P`. pdfkernel enforces those flags, so
 the restricted operation throws unless you opt out:
 
 ```ts
@@ -204,10 +204,10 @@ so a bomb degrades instead of taking the process down.
 
 ### Escaping to the object model
 
-The facade covers the common cases. For anything else, `@folsom/tspdf/lowlevel` exposes the raw layer:
+The facade covers the common cases. For anything else, `pdfkernel/lowlevel` exposes the raw layer:
 
 ```ts
-import { N, isDict, isStream } from "@folsom/tspdf/lowlevel";
+import { N, isDict, isStream } from "pdfkernel/lowlevel";
 
 const cat = doc.dict(doc.trailer.get(N.Root));
 const custom = doc.dict(cat?.get(N.AcroForm));
@@ -223,7 +223,7 @@ Every facade method delegates to a free function that is also exported. `doc.pag
 
 Reproduce with `bun run bench`. Measured on f990.pdf, 778 KB with 1075 fields.
 
-| | tspdf | pdfium | mupdf | pdf-lib |
+| | pdfkernel | pdfium | mupdf | pdf-lib |
 | --- | --- | --- | --- | --- |
 | open + read all fields | **7.3 ms** | 34.4 ms | 20.8 ms | 221.2 ms |
 | fill 20 fields and save | **7.0 ms** | n/a | 43.8 ms | 549.7 ms |
@@ -232,13 +232,13 @@ Reproduce with `bun run bench`. Measured on f990.pdf, 778 KB with 1075 fields.
 | output size | **790 KB** | n/a | 1842 KB | 1492 KB |
 
 Two things are not like-for-like: the mupdf and pdf-lib read columns fetch field names only, and
-pdfium builds a richer text page than tspdf does, sorting into reading order and deriving boxes from
+pdfium builds a richer text page than pdfkernel does, sorting into reading order and deriving boxes from
 glyph outlines.
 
 Holding a document open is where the difference compounds. mupdf's `fill()` costs the same whether
 you set one value or two hundred, because each call reopens and re-serialises the file:
 
-| values set | mupdf | tspdf | appended |
+| values set | mupdf | pdfkernel | appended |
 | --- | --- | --- | --- |
 | 1 | 6.50 ms | **0.060 ms** | 0.5 KB |
 | 10 | 6.20 ms | **0.116 ms** | 4.3 KB |
@@ -249,7 +249,7 @@ number that matters for a CLI that handles one file and exits.
 
 ## Limitations
 
-tspdf does not render. There is no rasteriser and no plan for one; if you need pixels, use pdfium or
+pdfkernel does not render. There is no rasteriser and no plan for one; if you need pixels, use pdfium or
 mupdf. It also does not:
 
 - Decode image codecs. DCT, JPX, JBIG2, CCITTFax and Brotli streams come back as raw bytes with an
@@ -271,7 +271,7 @@ mupdf. It also does not:
 fixture files and no oracle. `test/fixtures.ts` builds them; add a case there rather than committing
 a binary.
 
-The deeper gates check tspdf against pdfium and mupdf as oracles rather than against its own
+The deeper gates check pdfkernel against pdfium and mupdf as oracles rather than against its own
 expectations, and need a corpus under `../data`. Field
 reads are compared record by record (9418 widgets across 46 government and corporate forms, no
 mismatches); written files are handed back to both engines to read; generated appearances are
@@ -279,7 +279,7 @@ rasterised by mupdf and compared as ink coverage. Text extraction agrees with pd
 characters.
 
 Broader coverage comes from the pdf.js and pdfium regression corpora, 932 files that each exist
-because they broke a parser. tspdf opens 908 of them; pdfium opens 896. Between them they exercise
+because they broke a parser. pdfkernel opens 908 of them; pdfium opens 896. Between them they exercise
 every security handler revision from R2 to R6, classic and stream xrefs, object streams and the
 recovery path.
 

@@ -2,7 +2,7 @@
  *
  * Everything that writes is verified by pdfium and mupdf reading the result back. Our own reader
  * agreeing with our own writer proves only that they share a bug — that lesson has been paid for
- * twice already in this project, so nothing here is checked with tspdf alone.
+ * twice already in this project, so nothing here is checked with pdfkernel alone.
  */
 import { readFileSync } from "node:fs";
 import * as mupdf from "mupdf";
@@ -93,7 +93,7 @@ console.log("metadata");
   const doc = PdfDocument.open(bytesOf(F1040));
   setInfo(doc, {
     title: "Round Trip",
-    author: "tspdf",
+    author: "pdfkernel",
     subject: "テスト",
     keywords: "a,b",
     creationDate: now,
@@ -113,7 +113,7 @@ console.log("metadata");
   const mupdfAuthor = md.getMetaData("info:Author");
   md.destroy();
   check(mupdfTitle === "Round Trip", `mupdf reads the title (${mupdfTitle})`);
-  check(mupdfAuthor === "tspdf", `mupdf reads the author (${mupdfAuthor})`);
+  check(mupdfAuthor === "pdfkernel", `mupdf reads the author (${mupdfAuthor})`);
 }
 
 // -------------------------------------------------------------------------- 2. page geometry

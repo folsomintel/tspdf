@@ -28,7 +28,7 @@ export async function pdfiumModule(): Promise<Module> {
   return _module;
 }
 
-/** fpdf_formfill.h field types → the PDF `/FT` names tspdf reports. */
+/** fpdf_formfill.h field types → the PDF `/FT` names pdfkernel reports. */
 const FT_MAP: Record<number, string | null> = {
   0: null,
   1: "/Btn",

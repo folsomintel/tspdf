@@ -1,6 +1,6 @@
 /** Fill benchmark — the headline claim.
  *
- * 200 synthesized widgets on the bill-of-lading template, filled two ways by tspdf:
+ * 200 synthesized widgets on the bill-of-lading template, filled two ways by pdfkernel:
  *
  *   "stateless"  — open + set + save per call, i.e. apples-to-apples with a one-shot filler
  *   "live handle"— open once, then time only set + save, i.e. what the API shape unlocks

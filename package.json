@@ -14,9 +14,6 @@
     "url": "https://github.com/folsomintel/pdfkernel/issues"
   },
   "sideEffects": false,
-  "publishConfig": {
-    "access": "public"
-  },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",

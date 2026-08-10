@@ -281,10 +281,14 @@ function appendContent(doc: PdfDocument, page: PdfDict, ops: string): void {
   draw.rawOverride = Uint8Array.from(`Q\n${ops}\n`, (c) => c.charCodeAt(0) & 0xff);
   const drawNum = doc.alloc(draw);
 
+  // Resolve before the isArray test so a /Contents that is an indirect ref to an array is
+  // recognised, but keep the raw ref in the single-stream branch — array entries must each
+  // resolve to a stream, and inlining one would produce an entry readers skip.
   const existing = page.get(N.Contents);
+  const resolvedExisting = doc.resolve(existing);
   const list: PdfValue[] = [];
   list.push(refOf(saveNum, 0));
-  if (isArray(existing)) list.push(...existing);
+  if (isArray(resolvedExisting)) list.push(...resolvedExisting);
   else if (existing !== undefined && existing !== null) list.push(existing);
   list.push(refOf(drawNum, 0));
   page.set(N.Contents, list);

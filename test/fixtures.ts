@@ -208,6 +208,35 @@ export function inheritedAttrsDoc(): Uint8Array {
   return d.build(d.add(`<< /Type /Catalog /Pages ${pagesNum} 0 R >>`));
 }
 
+/** A form page whose /Contents is an indirect ref to an *array* of content streams — the shape
+ * that made flatten drop the page's own content, since every IRS form uses a direct array and
+ * every USCIS form uses this. The content prints a marker so a test can prove it survived; the
+ * checkbox carries an /AP so flatten actually bakes and rewrites /Contents. */
+export function refArrayContentsDoc(): Uint8Array {
+  const d = new Doc();
+  const pagesNum = d.reserve();
+  const font = d.add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
+  const cs1 = d.stream("", "BT /F1 12 Tf 72 700 Td (KEEPME) Tj ET");
+  const cs2 = d.stream("", "q 1 0 0 1 0 0 cm Q");
+  const contentsArr = d.add(`[${cs1} 0 R ${cs2} 0 R]`);
+  const on = d.stream(
+    "/Type /XObject /Subtype /Form /BBox [0 0 20 20]",
+    "q 0 0 0 rg 0 0 20 20 re f Q",
+  );
+  const widget = d.add(
+    `<< /Type /Annot /Subtype /Widget /FT /Btn /T (cb) /V /On /AS /On ` +
+      `/Rect [72 600 92 620] /F 4 /AP << /N << /On ${on} 0 R >> >> >>`,
+  );
+  const page = d.add(
+    `<< /Type /Page /Parent ${pagesNum} 0 R /MediaBox [0 0 612 792] ` +
+      `/Resources << /Font << /F1 ${font} 0 R >> >> /Contents ${contentsArr} 0 R /Annots [${widget} 0 R] >>`,
+  );
+  d.fill(pagesNum, `<< /Type /Pages /Kids [${page} 0 R] /Count 1 >>`);
+  return d.build(
+    d.add(`<< /Type /Catalog /Pages ${pagesNum} 0 R /AcroForm << /Fields [${widget} 0 R] >> >>`),
+  );
+}
+
 /** A catalog stored at generation 1, to check the writer preserves object identity. */
 export function nonZeroGenDoc(): Uint8Array {
   const d = new Doc();

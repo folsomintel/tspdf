@@ -28,7 +28,7 @@ import {
   splitDocument,
 } from "../src/write/assemble.ts";
 import { N, nameOf } from "../src/core/names.ts";
-import { isRef } from "../src/core/objects.ts";
+import { isRef, isStream } from "../src/core/objects.ts";
 import { PermissionDenied } from "../src/core/errors.ts";
 import { TimeoutError } from "../src/core/deadline.ts";
 import {
@@ -41,6 +41,7 @@ import {
   indirectAnnotsDoc,
   inheritedAttrsDoc,
   nonZeroGenDoc,
+  refArrayContentsDoc,
 } from "./fixtures.ts";
 import { encryptedDoc } from "./encrypted-fixture.ts";
 import { ttf, cff, type1, simpleFontDoc, type0Doc } from "./font-fixture.ts";
@@ -216,6 +217,25 @@ section("flatten");
   const annots = hidden.array(hidden.pages()[0]!.get(N.Annots)) ?? [];
   check(fr.skipped.length === 1, `hidden widget reported skipped (${fr.skipped.length})`);
   check(annots.length === 1, `skipped widget retained in /Annots (${annots.length})`);
+
+  // /Contents as an indirect ref to an array: flatten must preserve the page's own content. The
+  // bug pushed the array ref itself as a /Contents entry, which resolves to an array not a stream,
+  // so readers dropped it and the page went blank while the flattened ink still rendered.
+  const refArr = PdfDocument.open(refArrayContentsDoc());
+  check(refArr.page(0).text().includes("KEEPME"), "ref-array content reads before flatten");
+  flatten(refArr);
+  const reopened = PdfDocument.open(saveIncremental(refArr).bytes);
+  check(
+    reopened.page(0).text().includes("KEEPME"),
+    "ref-array content survives flatten + save (was dropped by the array-ref bug)",
+  );
+  // Every /Contents entry must resolve to a stream, never to an array.
+  const contents = reopened.array(reopened.pages()[0]!.get(N.Contents)) ?? [];
+  const allStreams = contents.every((e) => isStream(reopened.resolve(e)));
+  check(
+    contents.length >= 3 && allStreams,
+    `every flattened /Contents entry resolves to a stream (${contents.length} entries)`,
+  );
 }
 
 // ------------------------------------------------------------------------------ assembly

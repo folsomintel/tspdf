@@ -1,6 +1,6 @@
 {
   "name": "pdfkernel",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "A pure-TypeScript PDF core: lazy parsing, append-only writing, AcroForm read/fill/flatten/synthesize, and text extraction. No WASM.",
   "type": "module",
   "license": "MIT",

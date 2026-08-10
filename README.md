@@ -12,7 +12,7 @@ Fast, dependency-light PDF forms and text for TypeScript. No WASM.
 - Extract and search page text
 - Merge, split, copy, reorder and rotate pages
 - Read and write `/Info` and XMP metadata, outlines, page labels, attachments
-- Open encrypted documents (R2 through R6: RC4, AESV2, AESV3)
+- Open encrypted documents (R2 through R6: RC4, AESV2, AESV3), with a user or owner password
 - Incremental saves that append instead of rewriting
 - Same build in Node and the browser
 
@@ -32,6 +32,7 @@ Runs on `@noble/hashes`, `@noble/ciphers` and `fflate`. Nothing else.
   - [Metadata and navigation](#metadata-and-navigation)
   - [Async loading](#async-loading)
   - [Permissions](#permissions)
+  - [Passwords](#passwords)
   - [Untrusted input](#untrusted-input)
   - [Escaping to the object model](#escaping-to-the-object-model)
 - [Performance](#performance)
@@ -188,6 +189,23 @@ doc.permissions;   // { print, modify, copy, annotate, fillForms, ... }
 These flags are not a security boundary, since anyone holding the file can strip them. They are
 enforced so that bypassing one is a decision rather than an accident.
 
+### Passwords
+
+Encrypted documents open with an empty password by default, which is the permissions-lock case
+that most published forms use. For a real password:
+
+```ts
+const doc = PdfDocument.open(bytes, { password: "hunter2" });
+
+doc.passwordValid;       // false when it authenticates as neither the user nor the owner password
+doc.ownerAuthenticated;  // true when it was the owner password
+```
+
+The password is tried as the user password first, then as the owner password. Opening with the
+owner password reports `permissions` as unrestricted, because `/P` binds the user session only.
+A wrong password does not throw at `open()` — check `passwordValid` before trusting anything
+decrypted; `save()` refuses rather than appending noise.
+
 ### Untrusted input
 
 Opening a PDF means parsing a hostile data structure. Both bounds are off by default:
@@ -256,11 +274,11 @@ mupdf. It also does not:
   `undecoded` flag instead of throwing, so structure and text still work on files that use them.
 - Embed or subset fonts, or embed images. Standard-14 metrics only.
 - Draw. There is no `drawText` / `drawRectangle` / `drawImage`.
-- Read embedded font programs. Widths and Unicode come from the font dictionary, not the
-  TrueType/CFF `cmap`, which is the main source of remaining text extraction error.
+- Read glyph outlines or embedded-font widths. Unicode *is* recovered from the embedded font
+  program — the TrueType `cmap` and `post` tables, the CFF encoding and charset, the Type1
+  cleartext encoding — when the font dictionary carries no `/ToUnicode`; widths still come from
+  the dictionary alone.
 - Handle annotations other than widgets with a typed API, though they survive a round-trip.
-- Accept a user password. The handler assumes an empty one, which is the permissions-lock case that
-  most published forms use. It reports when that assumption fails.
 - Support predefined CJK CMaps or vertical writing. Named non-Identity encodings are treated as
   2-byte identity and Identity-V lays out horizontally.
 - Create digital signatures, though existing ones survive an incremental save.

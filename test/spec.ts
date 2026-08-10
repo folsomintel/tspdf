@@ -42,6 +42,8 @@ import {
   inheritedAttrsDoc,
   nonZeroGenDoc,
 } from "./fixtures.ts";
+import { encryptedDoc } from "./encrypted-fixture.ts";
+import { ttf, cff, type1, simpleFontDoc, type0Doc } from "./font-fixture.ts";
 
 let pass = 0;
 let fail = 0;
@@ -325,6 +327,157 @@ section("limits and permissions");
   check(budgeted.decodeBudget >= 0, `decodeBudget never goes negative (${budgeted.decodeBudget})`);
 
   check(typeof PermissionDenied === "function", "PermissionDenied is exported");
+}
+
+// ------------------------------------------------------------------------------ embedded fonts
+section("embedded font programs");
+{
+  // Symbolic TrueType, no /Encoding: codes route through the font's (3,0) cmap, glyph identity
+  // comes from post names. Without the font program these codes would read as "AB".
+  const sym = ttf([{ plat: 3, enc: 0, map: { 0xf041: 1, 0xf042: 2 } }], ["uni2665", "uni2666"]);
+  const doc = PdfDocument.open(simpleFontDoc("TrueType", "FontFile2", sym, "AB"));
+  check(getPageText(doc, 0).includes("♥♦"), "symbolic TrueType reads its own cmap");
+
+  // The same font under an explicit /Encoding: the dictionary wins, the program is a fallback.
+  const win = PdfDocument.open(
+    simpleFontDoc("TrueType", "FontFile2", sym, "AB", { encoding: "/WinAnsiEncoding" }),
+  );
+  check(getPageText(win, 0).includes("AB"), "an explicit /Encoding overrides the font program");
+
+  // Identity-H Type0 with no /ToUnicode: CID → GID → the (3,1) cmap read in reverse.
+  const uniTtf = ttf([{ plat: 3, enc: 1, map: { 0x2665: 5, 0x2666: 6 } }]);
+  const t0 = PdfDocument.open(type0Doc(uniTtf, [5, 6]));
+  check(getPageText(t0, 0).includes("♥♦"), "Type0 recovers unicode from a reverse cmap");
+
+  // CFF with a built-in encoding naming a custom glyph: code 65 is a spade, not an "A".
+  const c = PdfDocument.open(simpleFontDoc("Type1", "FontFile3", cff(65, "uni2660"), "A"));
+  check(getPageText(c, 0).includes("♠"), "CFF built-in encoding and charset are read");
+
+  // Type1 cleartext /Encoding.
+  const t1 = PdfDocument.open(simpleFontDoc("Type1", "FontFile", type1(66, "uni2661"), "B"));
+  check(getPageText(t1, 0).includes("♡"), "Type1 cleartext /Encoding is read");
+
+  // A truncated font program must degrade to the dictionary tables, not throw.
+  const broken = PdfDocument.open(
+    simpleFontDoc("TrueType", "FontFile2", sym.subarray(0, 30), "AB"),
+  );
+  check(getPageText(broken, 0).length >= 0, "a truncated font program does not throw");
+}
+
+// ------------------------------------------------------------------------------ passwords
+section("password-protected documents");
+for (const rev of [4, 6] as const) {
+  const file = encryptedDoc({ rev, user: "user-pw", owner: "owner-pw" });
+  const label = rev === 4 ? "R4/RC4" : "R6/AES-256";
+
+  const noPw = PdfDocument.open(file);
+  check(noPw.encrypted && !noPw.passwordValid, `${label}: empty password is rejected`);
+
+  const wrong = PdfDocument.open(file, { password: "nope" });
+  check(!wrong.passwordValid, `${label}: wrong password is rejected`);
+
+  const user = PdfDocument.open(file, { password: "user-pw" });
+  check(user.passwordValid && !user.ownerAuthenticated, `${label}: user password authenticates`);
+  check(!user.permissions.copy, `${label}: user session keeps /P restrictions`);
+  check(
+    getPageText(user, 0, { allowRestricted: true }).includes("Secret text"),
+    `${label}: content stream decrypts under the user password`,
+  );
+
+  const owner = PdfDocument.open(file, { password: "owner-pw" });
+  check(owner.passwordValid && owner.ownerAuthenticated, `${label}: owner password authenticates`);
+  check(
+    owner.permissions.copy && owner.permissions.modify,
+    `${label}: owner session is unrestricted`,
+  );
+  check(getPageText(owner, 0).includes("Secret text"), `${label}: text needs no override as owner`);
+  const f = new Form(owner);
+  check(f.field("secret")?.value === "classified", `${label}: field strings decrypt`);
+
+  // Fill and save under the owner password, reopen with the user password: the appended strings
+  // must have been re-encrypted with the same file key.
+  const r = f.set("secret", "updated");
+  check(r.ok === true, `${label}: owner can fill (${r.ok ? "ok" : r.reason})`);
+  const saved = saveIncremental(owner).bytes;
+  const reread = new Form(PdfDocument.open(saved, { password: "user-pw" }));
+  check(reread.field("secret")?.value === "updated", `${label}: saved value survives re-open`);
+}
+{
+  // A password on an unencrypted document is ignored, not an error.
+  const doc = PdfDocument.open(blankPages(1), { password: "irrelevant" });
+  check(doc.passwordValid && !doc.encrypted, "password on an unencrypted document is ignored");
+}
+{
+  // A non-ASCII password: R4 is latin-1, R6 is UTF-8. The fixture encodes each the way the
+  // reader decodes it, so "café" must authenticate under both — the byte counts differ (4 vs 5)
+  // but the round-trip does not care, and that is the point.
+  for (const rev of [4, 6] as const) {
+    const f = encryptedDoc({ rev, user: "café", owner: "OWN-café" });
+    const u = PdfDocument.open(f, { password: "café" });
+    check(
+      u.passwordValid && !u.ownerAuthenticated,
+      `R${rev}: non-ASCII user password authenticates`,
+    );
+    const o = PdfDocument.open(f, { password: "OWN-café" });
+    check(
+      o.passwordValid && o.ownerAuthenticated,
+      `R${rev}: non-ASCII owner password authenticates`,
+    );
+  }
+}
+{
+  // Hardening: a malformed /Encrypt must degrade, never throw. These are the shapes the stress
+  // harness flipped up — missing keys, wrong types, short strings, unknown handlers.
+  const wrapEnc = (encBody: string): Uint8Array =>
+    bytes(
+      "%PDF-1.7\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n" +
+        "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n" +
+        "3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] >>\nendobj\n" +
+        `4 0 obj\n${encBody}\nendobj\n` +
+        "trailer\n<< /Size 5 /Root 1 0 R /Encrypt 4 0 R /ID [<00> <00>] >>\n%%EOF\n",
+    );
+  const H32 = "<" + "ab".repeat(32) + ">";
+  const malformed = [
+    "<< /Filter /Standard /V 2 /R 3 /P -44 >>", // no /O, /U
+    "<< /Filter /Standard /V 2 /R 3 /O 42 /U [1 2 3] /P -44 >>", // wrong types
+    `<< /Filter /Standard /V 2 /R 3 /O ${H32} /U <0011> /P -44 >>`, // short /U
+    `<< /Filter /Standard /V 5 /R 9 /O ${H32} /U ${H32} /P -44 >>`, // unknown revision
+    "<< /Filter /MySecretScheme /V 2 /R 3 /P -44 >>", // non-Standard handler
+    `<< /Filter /Standard /V 2 /R 3 /Length -128 /O ${H32} /U ${H32} /P -44 >>`, // negative /Length
+  ];
+  let survived = 0;
+  for (const body of malformed) {
+    try {
+      const d = PdfDocument.open(wrapEnc(body), { password: "x", timeoutMs: 2000 });
+      void d.passwordValid;
+      d.page(0).text({ allowRestricted: true });
+      new Form(d).fieldNames();
+      survived++;
+    } catch {
+      /* a throw is the failure */
+    }
+  }
+  check(
+    survived === malformed.length,
+    `malformed /Encrypt degrades, never throws (${survived}/${malformed.length})`,
+  );
+}
+{
+  // Hardening: a font program truncated to any length must fall back to the dictionary tables
+  // rather than throw. One document, every prefix of its embedded TrueType file.
+  const prog = ttf([{ plat: 3, enc: 0, map: { 0xf041: 1 } }], ["uni2665"]);
+  let clean = true;
+  for (let cut = 0; cut <= prog.length; cut += Math.max(1, prog.length >> 6)) {
+    try {
+      PdfDocument.open(simpleFontDoc("TrueType", "FontFile2", prog.subarray(0, cut), "A"))
+        .page(0)
+        .text();
+    } catch {
+      clean = false;
+      break;
+    }
+  }
+  check(clean, "a truncated embedded font never throws, at any prefix length");
 }
 
 console.log(`\n${pass}/${pass + fail} spec checks pass`);

@@ -6,16 +6,29 @@
  *
  * Unicode, in priority order:
  *   1. /ToUnicode CMap — authoritative when present, and most producers emit it
- *   2. /Encoding base (Standard/WinAnsi/MacRoman) plus /Differences glyph names
- *   3. the raw byte
+ *   2. /Differences glyph names, then /Encoding base (Standard/WinAnsi/MacRoman)
+ *   3. the embedded font program — cmap/post for TrueType, encoding/charset for CFF, the
+ *      cleartext /Encoding for Type1 — consulted *before* the base tables for symbolic fonts
+ *      with no /Encoding, where the base tables are only a guess (see font-file.ts / cff.ts)
+ *   4. the raw byte
  *
  * Widths: /Widths for simple fonts, /W for Type0 descendants, /MissingWidth or the base-14 tables
  * as fallback. This is what "embedded-font widths" means — no more assuming Helvetica. */
 import { N, nameOf } from "../core/names.ts";
-import { isDict, isNum, isStream, isArray, type PdfDict, type PdfValue } from "../core/objects.ts";
+import {
+  isDict,
+  isName,
+  isNum,
+  isStream,
+  isArray,
+  type PdfDict,
+  type PdfValue,
+} from "../core/objects.ts";
 import { Lexer, T } from "../core/lexer.ts";
 import { standard14, stdCharWidth, type StdMetrics } from "./metrics.ts";
 import { WIN_ANSI, MAC_ROMAN, STANDARD, glyphToUnicode } from "./glyphs.ts";
+import { parseSfnt, parseType1 } from "./font-file.ts";
+import { parseCff } from "./cff.ts";
 import type { PdfDocument } from "../doc/doc.ts";
 
 const nToUnicode = /* @__PURE__ */ nameOf("ToUnicode");
@@ -42,6 +55,11 @@ const nIdentityH = /* @__PURE__ */ nameOf("Identity-H");
 const nIdentityV = /* @__PURE__ */ nameOf("Identity-V");
 const nFontMatrix = /* @__PURE__ */ nameOf("FontMatrix");
 const nEncodingName = /* @__PURE__ */ nameOf("Encoding");
+const nFlags = /* @__PURE__ */ nameOf("Flags");
+const nFontFile = /* @__PURE__ */ nameOf("FontFile");
+const nFontFile2 = /* @__PURE__ */ nameOf("FontFile2");
+const nFontFile3 = /* @__PURE__ */ nameOf("FontFile3");
+const nCIDToGIDMap = /* @__PURE__ */ nameOf("CIDToGIDMap");
 
 /** One decoded glyph: what the byte(s) meant and how far to advance. */
 export interface Glyph {
@@ -247,6 +265,28 @@ function parseCMap(data: Uint8Array, unicodeMode: boolean): CMap {
 
 // ---- fonts -----------------------------------------------------------------------------------
 
+/** The embedded font program out of a FontDescriptor, with its container sniffed: /FontFile3 is
+ * usually bare CFF but can be a full OpenType file, and telling them apart needs the bytes. */
+function embeddedProgram(
+  doc: PdfDocument,
+  fd: PdfDict,
+): { data: Uint8Array; kind: "sfnt" | "cff" | "type1" } | null {
+  const ff2 = doc.resolve(fd.get(nFontFile2));
+  if (isStream(ff2)) return { data: doc.streamData(ff2), kind: "sfnt" };
+  const ff3 = doc.resolve(fd.get(nFontFile3));
+  if (isStream(ff3)) {
+    const data = doc.streamData(ff3);
+    const sfnt =
+      data.length >= 4 &&
+      ((data[0] === 0x4f && data[1] === 0x54 && data[2] === 0x54 && data[3] === 0x4f) || // OTTO
+        (data[0] === 0x00 && data[1] === 0x01 && data[2] === 0x00 && data[3] === 0x00));
+    return { data, kind: sfnt ? "sfnt" : "cff" };
+  }
+  const ff = doc.resolve(fd.get(nFontFile));
+  if (isStream(ff)) return { data: doc.streamData(ff), kind: "type1" };
+  return null;
+}
+
 export class Font {
   /** True for Type0 — multi-byte codes driven by the encoding CMap. */
   composite = false;
@@ -254,6 +294,24 @@ export class Font {
   private toUnicode: CMap | null = null;
   private encodingUni: Uint16Array | null = null; // simple fonts: code → Unicode
   private diffUni = new Map<number, number>(); // /Differences overrides
+
+  // From the embedded font program, parsed on the first code the dictionary cannot answer.
+  private embedUni: Map<number, number> | null = null; // simple fonts: code → Unicode
+  private embedFirst = false; // consult before the base encoding table (symbolic, no /Encoding)
+  private gidUni: Map<number, number> | null = null; // composite fonts: glyph id → Unicode
+  private cidToGid: Uint16Array | null = null; // /CIDToGIDMap stream; null means identity
+  private embedLoad: (() => void) | null = null;
+
+  private ensureEmbedded(): void {
+    const load = this.embedLoad;
+    if (!load) return;
+    this.embedLoad = null; // run once; a throw below still counts as run
+    try {
+      load();
+    } catch {
+      /* a malformed font program falls back to the dictionary tables */
+    }
+  }
 
   private firstChar = 0;
   private widths: number[] | null = null;
@@ -301,11 +359,32 @@ export class Font {
     }
     const d = this.diffUni.get(code);
     if (d !== undefined) return d;
+    if (this.composite) {
+      // No /ToUnicode. When the descendant embeds a TrueType font, CID → GID → the font's own
+      // unicode cmap read in reverse recovers what the producer dropped.
+      this.ensureEmbedded();
+      if (this.gidUni && cid >= 0) {
+        const gid = this.cidToGid ? (cid < this.cidToGid.length ? this.cidToGid[cid]! : 0) : cid;
+        const u = this.gidUni.get(gid);
+        if (u !== undefined) return u;
+      }
+      return -1;
+    }
+    if (this.embedFirst) {
+      // Symbolic font with no /Encoding: the base tables are guesses, the font's cmap is not.
+      this.ensureEmbedded();
+      const u = this.embedUni?.get(code);
+      if (u !== undefined) return u;
+    }
     if (this.encodingUni) {
       const u = this.encodingUni[code]!;
       if (u) return u;
     }
-    if (this.composite) return cid > 0 ? -1 : -1;
+    if (!this.embedFirst) {
+      this.ensureEmbedded();
+      const u = this.embedUni?.get(code);
+      if (u !== undefined) return u;
+    }
     return code >= 32 ? code : -1;
   }
 
@@ -419,6 +498,23 @@ export class Font {
         }
       }
     }
+
+    if (fd) {
+      // A named /Encoding (or a /BaseEncoding) is the producer stating the code meanings; the
+      // font program is then only a fallback. A symbolic font without one is the reverse: the
+      // base tables are a guess and the font's own cmap is authoritative.
+      const flags = doc.numberOf(fd.get(nFlags), 0);
+      const symbolic = (flags & 4) !== 0 && (flags & 32) === 0;
+      const explicitEnc = isName(enc) || (isDict(enc) && base !== undefined && base !== null);
+      this.embedFirst = symbolic && !explicitEnc;
+      this.embedLoad = () => {
+        const prog = embeddedProgram(doc, fd);
+        if (!prog) return;
+        if (prog.kind === "sfnt") this.embedUni = parseSfnt(prog.data)?.codeUni ?? null;
+        else if (prog.kind === "cff") this.embedUni = parseCff(prog.data);
+        else this.embedUni = parseType1(prog.data);
+      };
+    }
   }
 
   private loadType0(doc: PdfDocument, dict: PdfDict): void {
@@ -478,6 +574,22 @@ export class Font {
       const dsc = doc.resolve(fd.get(nDescent));
       if (isNum(asc) && asc !== 0) this.ascent = asc / 1000;
       if (isNum(dsc) && dsc !== 0) this.descent = dsc / 1000;
+
+      // Without /ToUnicode, the descendant's embedded TrueType file is the only source of
+      // meaning: CID → GID (via /CIDToGIDMap, identity when absent) → reverse unicode cmap.
+      const c2g = doc.resolve(df.get(nCIDToGIDMap));
+      this.embedLoad = () => {
+        const prog = embeddedProgram(doc, fd);
+        if (!prog || prog.kind !== "sfnt") return; // bare-CFF descendants are CID-keyed: no names
+        this.gidUni = parseSfnt(prog.data)?.gidUni ?? null;
+        if (this.gidUni && isStream(c2g)) {
+          const raw = doc.streamData(c2g);
+          const n = raw.length >> 1;
+          const map = new Uint16Array(n);
+          for (let i = 0; i < n; i++) map[i] = (raw[i * 2]! << 8) | raw[i * 2 + 1]!;
+          this.cidToGid = map;
+        }
+      };
     }
   }
 }

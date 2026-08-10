@@ -65,8 +65,8 @@ export class Form {
 
   constructor(readonly doc: PdfDocument) {}
 
-  static open(bytes: Uint8Array): Form {
-    return new Form(PdfDocument.open(bytes));
+  static open(bytes: Uint8Array, opts: Parameters<typeof PdfDocument.open>[1] = {}): Form {
+    return new Form(PdfDocument.open(bytes, opts));
   }
 
   /** Built once, on first use — walking the field tree is the only O(fields) step in a fill. */

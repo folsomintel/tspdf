@@ -118,10 +118,17 @@ export class PdfDocument {
     return this.decryptor ? this.decryptor.permissions : ALL_PERMISSIONS;
   }
 
-  /** False when the empty user password failed to authenticate against /U — the document needs a
-   * real password and everything decrypted from it is noise. */
+  /** False when the supplied password (empty unless `open()` was given one) authenticated as
+   * neither the user nor the owner password — the document needs a different password and
+   * everything decrypted under this one is noise. */
   get passwordValid(): boolean {
     return this.decryptor ? this.decryptor.passwordValid : true;
+  }
+
+  /** True when the password authenticated as the owner password. `permissions` then reports
+   * everything as allowed, because /P restricts the user-password session only. */
+  get ownerAuthenticated(): boolean {
+    return this.decryptor ? this.decryptor.ownerAuthenticated : false;
   }
 
   /** Non-zero when AES blocks decrypted with invalid PKCS#7 padding. AES-CBC in PDF has no
@@ -138,6 +145,8 @@ export class PdfDocument {
   constructor(
     readonly buf: Uint8Array,
     r: ReturnType<typeof readXref>,
+    /** Password for encrypted documents; consumed once by `initEncryption`. */
+    private readonly password = "",
   ) {
     this.xref = r.xref;
     this.trailer = r.trailer;
@@ -176,7 +185,7 @@ export class PdfDocument {
     const idArr = this.array(this.trailer.get(N.ID));
     const idFirst = idArr ? this.str(idArr[0]) : null;
     const first = idFirst ? idFirst.bytes : new Uint8Array(0);
-    this.decryptor = Decryptor.create(enc, first, (v) => this.resolve(v));
+    this.decryptor = Decryptor.create(enc, first, (v) => this.resolve(v), this.password);
     if (!this.decryptor) this.encryptionUnsupported = true;
   }
 
@@ -192,7 +201,7 @@ export class PdfDocument {
    * In Node this is just `open()` plus a warm pass, since node:zlib is already native and sync. */
   static async load(
     bytes: Uint8Array,
-    opts: { timeoutMs?: number; decodeBudget?: number; pages?: number[] } = {},
+    opts: { timeoutMs?: number; decodeBudget?: number; pages?: number[]; password?: string } = {},
   ): Promise<PdfDocument> {
     const doc = PdfDocument.open(bytes, opts);
     await doc.warm(opts.pages);
@@ -270,12 +279,12 @@ export class PdfDocument {
 
   static open(
     bytes: Uint8Array,
-    opts: { timeoutMs?: number; decodeBudget?: number } = {},
+    opts: { timeoutMs?: number; decodeBudget?: number; password?: string } = {},
   ): PdfDocument {
     // Build the deadline first: readXref runs during construction, so installing it afterwards
     // left the recovery scan — the most expensive path a hostile file can force — unbounded.
     const deadline = opts.timeoutMs ? new Deadline(opts.timeoutMs) : Deadline.none();
-    const doc = new PdfDocument(bytes, readXref(bytes, deadline));
+    const doc = new PdfDocument(bytes, readXref(bytes, deadline), opts.password ?? "");
     doc.deadline = deadline;
     if (opts.decodeBudget !== undefined) doc.decodeBudget = opts.decodeBudget;
     return doc;
